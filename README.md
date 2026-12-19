@@ -10,6 +10,8 @@ toolkit を更新する場合は `lakefile.lean` のコミットを変更し、`
 
 ## 変更手順
 
+[エージェントに実装と証明を依頼する手順](docs/implementation-pr.md) に、依頼文の例と `release` 向け PR の作成・検査方法をまとめています。
+
 1. 仕様を変えるときは `main` から分岐し、`api/`、`Spec/` などを編集して `main` に PR を作ります。状態を変える場合は編集前に `lake run pdd.spec next` を実行し、`State/FromParent.lean` と合わせて `lake run pdd.spec seal` で確定します。仕様 PR では `LLMGenerated/` を変更できません。
 2. 実装を更新するときは最新の `release` から分岐し、承認済みの `main` を取り込みます。`main` との差分は `LLMGenerated/` 配下の Lean ファイルに限ります。`lake run pdd.check`、`lake build`、`lake test` を通して `release` に PR を作ります。
 3. CI は検査開始時に取得した `main` の先端と比較します。同じリポジトリからのドラフトでない PR は、検査成功後に対象のコミットを指定して自動マージを要求します。
