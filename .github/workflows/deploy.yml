@@ -1,0 +1,13 @@
+name: deploy
+on:
+  push:
+    branches: release
+
+permissions:
+  contents: read
+  pull-request: write
+
+jobs:
+  # <: 詳細未定だが、Migrationを実行してから実行中のアプリケーションを入れ替える感じになるはず
+  # <: この順序をどちらにするのかは問題だが、どの順でやっても問題ない場合のみ単一コミットに入るものと整理するのがよいだろう
+  # <: このworkflowが複数同時に実行されるとまずいので、その制御はする
