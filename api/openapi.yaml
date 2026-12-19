@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
-  title: API
-  version: '1.0'
+  title: Bookshelf
+  version: '1.1'
 paths:
   /health:
     get:
@@ -9,7 +9,7 @@ paths:
       x-pdd:
         leanStatement:
           name: App.Api.Health.Out
-          statement: 'out = Std.Http.Status.noContent'
+          statement: 'out = Std.Http.Status.noContent ∧ after = before'
       responses:
         '204':
           description: Ready
@@ -20,3 +20,181 @@ paths:
           x-pdd:
             failure:
               when: 'True'
+  /books:
+    post:
+      operationId: createBook
+      x-pdd:
+        leanStatement:
+          name: App.Api.Books.Create
+          statement: |
+            Bookshelf.Spec.Valid before ∧
+            res.body = .createBookCreated { id := before.nextId, title := req.body.title } ∧
+            after = { books := before.books ++ [{ id := before.nextId, title := req.body.title }],
+                      nextId := before.nextId + 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+      responses:
+        '201':
+          description: Book created with a new ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Invalid HTTP request
+        '500':
+          description: Internal failure
+          x-pdd:
+            failure:
+              when: 'True'
+    get:
+      operationId: listBooks
+      x-pdd:
+        leanStatement:
+          name: App.Api.Books.List
+          statement: |
+            Bookshelf.Spec.Valid before ∧
+            after = before ∧
+            res.body = .listBooksOk (before.books.map fun b => { id := b.id, title := b.title })
+      responses:
+        '200':
+          description: All books in creation order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Books'
+        '400':
+          description: Invalid HTTP request
+        '500':
+          description: Internal failure
+          x-pdd:
+            failure:
+              when: 'True'
+  /books/{bookId}:
+    get:
+      operationId: getBook
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      x-pdd:
+        leanStatement:
+          name: App.Api.Books.Get
+          statement: |
+            Bookshelf.Spec.Valid before ∧
+            after = before ∧
+            match Bookshelf.Spec.findBook before bookId with
+            | some book => res.body = .getBookOk { id := book.id, title := book.title }
+            | none => res.body = .getBookNotFound
+      responses:
+        '200':
+          description: Requested book
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Invalid HTTP request
+        '404':
+          description: Book not found
+        '500':
+          description: Internal failure
+          x-pdd:
+            failure:
+              when: 'True'
+    put:
+      operationId: updateBook
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      x-pdd:
+        leanStatement:
+          name: App.Api.Books.Update
+          statement: |
+            Bookshelf.Spec.Valid before ∧
+            match Bookshelf.Spec.findBook before bookId with
+            | some book =>
+              res.body = .updateBookOk { id := book.id, title := req.body.title } ∧
+              after = { before with books := before.books.map fun b =>
+                if b.id == bookId then { b with title := req.body.title } else b }
+            | none => res.body = .updateBookNotFound ∧ after = before
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+      responses:
+        '200':
+          description: Updated book
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+        '400':
+          description: Invalid HTTP request
+        '404':
+          description: Book not found
+        '500':
+          description: Internal failure
+          x-pdd:
+            failure:
+              when: 'True'
+    delete:
+      operationId: deleteBook
+      parameters:
+        - $ref: '#/components/parameters/BookId'
+      x-pdd:
+        leanStatement:
+          name: App.Api.Books.Delete
+          statement: |
+            Bookshelf.Spec.Valid before ∧
+            match Bookshelf.Spec.findBook before bookId with
+            | some _ =>
+              res.body = .deleteBookNoContent ∧
+              after = { before with books := before.books.filter fun b => b.id != bookId }
+            | none => res.body = .deleteBookNotFound ∧ after = before
+      responses:
+        '204':
+          description: Book deleted
+        '400':
+          description: Invalid HTTP request
+        '404':
+          description: Book not found
+        '500':
+          description: Internal failure
+          x-pdd:
+            failure:
+              when: 'True'
+components:
+  parameters:
+    BookId:
+      name: bookId
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    BookInput:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+    Book:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+    Books:
+      type: array
+      items:
+        $ref: '#/components/schemas/Book'

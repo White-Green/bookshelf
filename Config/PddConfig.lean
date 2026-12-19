@@ -17,5 +17,6 @@ def pdd_persist_sqlite_config : PddPersistSqlite.Config := {}
 
 def http_config : PddHttp.Config where
     openapi_spec := "api/openapi.yaml"
+    state := some pdd_persist_config.state
 
 end Bookshelf.Config
