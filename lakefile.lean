@@ -4,7 +4,7 @@ open Lake DSL
 package bookshelf where
 
 require pdd_toolkit from git
-    "https://github.com/White-Green/prover-driven-toolkit.git" @ "b791726e3897af17745d0aa84a283d8157c11e50"
+    "https://github.com/White-Green/prover-driven-toolkit.git" @ "be9c2b33f64cbb483868847a1b66fdfbcff20735"
 
 input_file openapi where
     path := "api/openapi.yaml"
