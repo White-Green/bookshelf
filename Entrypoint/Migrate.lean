@@ -1,1 +1,5 @@
-def main (args : List String) : IO UInt32 := PddPersist.Migrate.run Bookshelf.Config.persist_config args
+import Config.PddConfig
+import PddPersist.Migrate
+
+def Bookshelf.runMigration {plan : PddPersist.DeploymentPlan Bookshelf.Config.pdd_persist_config}
+    (update : PddPersist.Migrate plan) := PddPersist.Migrate.run update

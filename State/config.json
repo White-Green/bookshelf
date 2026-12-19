@@ -1,0 +1,12 @@
+{
+  "currentModule": "State.Current",
+  "currentNamespace": "State",
+  "aliases": ["Book", "BookshelfState"],
+  "bindings": [
+    {
+      "module": "Config.PddConfig",
+      "name": "Bookshelf.Config.pdd_persist_config",
+      "projection": "PddPersist.Config.state"
+    }
+  ]
+}

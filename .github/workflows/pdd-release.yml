@@ -1,22 +1,81 @@
 name: PDD verification for release
 on:
   pull_request:
-    branches: release
+    branches: [release]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [release]
 
 permissions:
   contents: read
-  pull-request: write
+
+concurrency:
+  group: pdd-release-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: PDD verification for release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          fetch-depth: 0 # <: ここ調整の余地あり ツリーだけ広めにとってblobは都度取得するようにするとかにするのがよいかも
+          path: app
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: White-Green/prover-driven-toolkit
+          path: pdd
+          ref: b791726e3897af17745d0aa84a283d8157c11e50
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends elan zstd
-      - run: lake exe pdd.ci release --git # <: `--git` はVCSとしてgitを使っているという指定 gitbub固有の機能は不要だろう
-      - run: gh pr merge --auto # <: CIが通っていることと、コードが最新であることを要求するブランチプロテクションルールをつける予定なのでこれで問題ないはず
+      - if: github.event_name == 'pull_request'
+        working-directory: pdd/pdd-core
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          approved=$(git -C ../../app rev-parse --verify refs/remotes/origin/main)
+          lake exe pdd.ci release --git --app ../../app --base "$BASE" --candidate "$CANDIDATE" --spec "$approved"
+      - if: github.event_name == 'push'
+        working-directory: app
+        run: |
+          lake run pdd.check
+          lake build
+          lake test
+
+  auto-merge:
+    needs: verify
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge for the verified release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          enabled=$(gh api "repos/$GH_REPO" --jq '.allow_auto_merge')
+          if [[ "$enabled" != true ]]; then
+            echo "::warning::Enable Allow auto-merge in repository settings. No merge requested."
+            exit 0
+          fi
+          gh pr view "$PR" --json state,isDraft,baseRefName,baseRefOid,headRefOid |
+            jq -e --arg base "$BASE" --arg head "$HEAD_SHA" '
+              .state == "OPEN" and (.isDraft | not) and .baseRefName == "release" and
+              .baseRefOid == $base and .headRefOid == $head'
+          gh pr merge "$PR" --auto --merge --match-head-commit "$HEAD_SHA"

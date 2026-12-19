@@ -1,0 +1,15 @@
+{
+  "durable": "State.archive.S_Initial.DurableSurfaceState",
+  "files": [
+    {
+      "path": "State/archive/S_Initial/State.lean",
+      "sha256": "563b99cc80c9bee1076a7c1808082889834db7a646978171361e674652565678"
+    }
+  ],
+  "migrate": null,
+  "node": "State.archive.S_Initial",
+  "parent": null,
+  "projection": "State.archive.S_Initial.durableSurfaceState",
+  "surface": "State.archive.S_Initial.SurfaceState",
+  "toolchain": "leanprover/lean4:v4.31.0"
+}

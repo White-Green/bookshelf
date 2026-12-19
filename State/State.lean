@@ -1,8 +1,9 @@
--- <: これは表層のstate
--- <: ここに普通にADTとしてstateを書いていく
-
 structure Book where
     title : String
 
 structure BookshelfState where
     books : List Book
+
+abbrev SurfaceState := BookshelfState
+abbrev DurableSurfaceState := SurfaceState
+def durableSurfaceState (s : SurfaceState) := s
