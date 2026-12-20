@@ -1,6 +1,6 @@
 <script lang="ts">
   import BookOpen from '@lucide/svelte/icons/book-open'
-  import { isCoverUrl } from './books'
+  import { isCoverUrl } from './cover'
 
   let { title, url }: { title: string; url?: string } = $props()
   let failed = $state('')

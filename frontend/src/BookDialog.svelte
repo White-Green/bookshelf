@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import ImagePlus from '@lucide/svelte/icons/image-plus'
   import Trash2 from '@lucide/svelte/icons/trash-2'
   import X from '@lucide/svelte/icons/x'
-  import { deleteBook, isCoverUrl, saveBook, type Book } from './books'
+  import { deleteBook, saveBook, type Book } from './books'
+  import { imageTypes, isCoverUrl, isUploadedCover, prepareCover } from './cover'
   import Cover from './Cover.svelte'
 
   interface Props {
@@ -15,11 +17,14 @@
   let { book, onclose, onsave, ondelete }: Props = $props()
   let dialog: HTMLDialogElement
   let titleField = $state<HTMLInputElement>()
+  let picker = $state<HTMLInputElement>()
   let title = $state('')
   let url = $state('')
   let removing = $state(false)
   let pending = $state(false)
+  let reading = $state(false)
   let error = $state('')
+  const uploaded = $derived(isUploadedCover(url))
   const invalidUrl = $derived(url.trim() !== '' && !isCoverUrl(url.trim()))
 
   onMount(() => {
@@ -29,9 +34,25 @@
     titleField?.focus()
   })
 
+  async function selectFile(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    if (!file) return
+    input.value = ''
+    error = ''
+    reading = true
+    try {
+      url = await prepareCover(file)
+    } catch (cause) {
+      error = cause instanceof Error && !(cause instanceof DOMException)
+        ? cause.message : '画像を読み込めませんでした。別のファイルを選択してください。'
+    } finally {
+      reading = false
+    }
+  }
+
   async function submit(event: SubmitEvent) {
     event.preventDefault()
-    if (pending) return
+    if (pending || reading) return
     error = ''
     pending = true
     try {
@@ -71,22 +92,34 @@
             <input type="text" required bind:this={titleField} bind:value={title} disabled={pending}
               placeholder="本のタイトル" />
           </label>
-          <label>表紙画像のURL <small>任意</small>
-            <input type="url" bind:value={url} placeholder="https://…" disabled={pending}
-              aria-invalid={invalidUrl} />
-          </label>
-          {#if invalidUrl}
-            <small class="error">http または https のURLを入力してください。</small>
-          {:else if book?.coverUrl}
-            <small>空欄にすると表紙を外せます。</small>
-          {/if}
+          <fieldset disabled={pending || reading}>
+            <legend>表紙画像 <small>任意</small></legend>
+            <input hidden type="file" bind:this={picker} accept={imageTypes.join(',')}
+              aria-label="表紙画像のファイル" onchange={(e) => selectFile(e.currentTarget)} />
+            <div class="file-actions">
+              <button type="button" class="secondary" onclick={() => picker?.click()}>
+                <ImagePlus size={17} />{reading ? '変換中…' : uploaded ? '画像を変更' : '画像を選択'}
+              </button>
+              {#if url}
+                <button type="button" class="clear" onclick={() => { url = ''; error = '' }}>表紙を外す</button>
+              {/if}
+            </div>
+            <small>JPEG・PNG・WebP、10 MiB まで</small>
+            {#if !uploaded}
+              <input type="url" aria-label="表紙画像のURL" bind:value={url}
+                placeholder="または画像のURLを入力" aria-invalid={invalidUrl} />
+              {#if invalidUrl}
+                <small class="error">http または https のURLを入力してください。</small>
+              {/if}
+            {/if}
+          </fieldset>
         </div>
       </div>
     {/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     <div class="actions">
       {#if book && !removing}
-        <button type="button" class="remove" disabled={pending} onclick={() => { removing = true; error = '' }}>
+        <button type="button" class="remove" disabled={pending || reading} onclick={() => { removing = true; error = '' }}>
           <Trash2 size={16} />削除
         </button>
       {/if}
@@ -94,7 +127,7 @@
         onclick={() => { if (removing) { removing = false; error = '' } else dialog.close() }}>
         キャンセル
       </button>
-      <button class={['primary', { danger: removing }]} disabled={pending || (!removing && (!title.trim() || invalidUrl))}>
+      <button class={['primary', { danger: removing }]} disabled={pending || reading || (!removing && (!title.trim() || invalidUrl))}>
         {pending ? '処理中…' : removing ? '削除する' : book ? '保存する' : '追加する'}
       </button>
     </div>
@@ -117,11 +150,14 @@
   .editor { gap: 26px; }
   .preview { width: 105px; }
   .fields { flex: 1; min-width: 0; }
-  label { display: block; font-size: 14px; font-weight: 600; }
-  label + label { margin-top: 18px; }
+  label, legend { display: block; padding: 0; font-size: 14px; font-weight: 600; }
+  fieldset { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; }
+  .file-actions { display: flex; gap: 14px; align-items: center; margin-top: 7px; font-size: 14px; }
+  .file-actions .secondary { padding-inline: 14px; }
+  .clear { color: var(--accent); font-size: 13px; }
   input { width: 100%; margin-top: 7px; font-size: 16px; font-weight: 400; }
   small { display: inline-block; font-size: 12px; color: var(--muted); font-weight: 400; }
-  .fields > small { margin-top: 6px; }
+  fieldset > small { margin-top: 6px; }
   p { overflow-wrap: anywhere; line-height: 1.9; }
   .actions { gap: 10px; margin-top: 28px; justify-content: flex-end; }
   .remove { color: #ac3924; margin-right: auto; }

@@ -188,7 +188,10 @@ components:
           type: string
         coverUrl:
           type: string
-          description: Cover image URL. Omit for no cover, including to clear it on PUT.
+          maxLength: 524288
+          description: |
+            HTTP(S) URL or an inline JPEG data URL (data:image/jpeg;base64,...).
+            Uploads are included in the JSON body. Omit for no cover, including to clear it on PUT.
     Book:
       type: object
       additionalProperties: false
@@ -201,7 +204,10 @@ components:
           type: string
         coverUrl:
           type: string
-          description: Cover image URL. Omitted when the book has no cover.
+          maxLength: 524288
+          description: |
+            HTTP(S) URL or inline JPEG data URL as supplied at creation or last update.
+            Omitted when the book has no cover.
     Books:
       type: array
       items:

@@ -1,5 +1,6 @@
 import type { Plugin } from 'vite'
 import type { Book, BookInput } from '../src/books'
+import { maxCoverLength } from '../src/cover.ts'
 
 const titles = [
   '海辺の街', '猫と珈琲', '星を渡る', '花の便り', '森の奥へ', '朝の食卓',
@@ -43,7 +44,8 @@ export function demoApi(): Plugin {
           let body = ''
           for await (const chunk of req.setEncoding('utf8')) body += chunk
           const { title, coverUrl }: BookInput = JSON.parse(body)
-          if (typeof title !== 'string' || (coverUrl !== undefined && typeof coverUrl !== 'string')) {
+          if (typeof title !== 'string' || (coverUrl !== undefined &&
+              (typeof coverUrl !== 'string' || coverUrl.length > maxCoverLength))) {
             return send(400)
           }
           if (book) {

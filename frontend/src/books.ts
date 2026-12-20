@@ -10,6 +10,9 @@ async function request(url: string, method: string, body?: BookInput) {
     body: JSON.stringify(body),
   })
   if (!response.ok) {
+    if (response.status === 400 || response.status === 413) {
+      throw new Error('本のデータを保存できません。タイトルと表紙のサイズを確認してください。')
+    }
     throw new Error(response.status === 404
       ? 'この本は見つかりません。ページを再読み込みしてください。'
       : '本棚に接続できませんでした。時間をおいて再度お試しください。')
@@ -31,8 +34,4 @@ export async function saveBook(input: BookInput, id?: number): Promise<Book> {
 
 export async function deleteBook(id: number) {
   await request(`${path}/${id}`, 'DELETE')
-}
-
-export function isCoverUrl(value: string) {
-  return /^https?:\/\//i.test(value) && URL.canParse(value)
 }
