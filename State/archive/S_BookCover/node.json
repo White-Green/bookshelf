@@ -1,0 +1,23 @@
+{
+  "durable": "State.archive.S_BookCover.DurableSurfaceState",
+  "files": [
+    {
+      "path": "State/archive/S_BookCover/FromParent.lean",
+      "sha256": "34a33240ec6c8c3ebeb3c02c9b9458a6d0d256140986c996de2f64df3ee937c9"
+    },
+    {
+      "path": "State/archive/S_BookCover/State.lean",
+      "sha256": "7454f5b6159b6ef1f26901630b9ffb6a435b0c8834aea4597358d0d2b6d1b0b6"
+    }
+  ],
+  "invariant": "State.archive.S_BookCover.invariant",
+  "migrate": "State.archive.S_BookCover.migrate",
+  "node": "State.archive.S_BookCover",
+  "parent": {
+    "node": "State.archive.S_BookId",
+    "sha256": "382aa33387147717f782c418bd3886338ba8144ecc6699a17a774deea2c3bb11"
+  },
+  "projection": "State.archive.S_BookCover.durableSurfaceState",
+  "surface": "State.archive.S_BookCover.SurfaceState",
+  "toolchain": "leanprover/lean4:v4.31.0"
+}

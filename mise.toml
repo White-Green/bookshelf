@@ -1,0 +1,13 @@
+[tasks.dev]
+description = "Start the SPA and the Lean API together"
+depends = ["web", "api"]
+
+[tasks.web]
+run = "npm --prefix frontend run dev"
+
+[tasks.api]
+run = "lake exe HttpApp 8080"
+
+[tasks.demo]
+description = "Try the SPA with an in-memory sample library"
+run = "npm --prefix frontend run demo"
