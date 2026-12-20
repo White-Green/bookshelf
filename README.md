@@ -24,6 +24,19 @@ toolkit を更新する場合は `lakefile.lean` のコミットを変更し、`
 
 [Entrypoint/Migrate.lean](Entrypoint/Migrate.lean) には証明済みの更新を受け取る関数だけを置いています。移行用の実行ファイルとデプロイ処理は未登録です。
 
+## HTTP サーバーの起動条件
+
+[起動処理](Entrypoint/Serve.lean) は SQLite を開いてから HTTP の待ち受けを開始します。DB ファイルは環境変数 `PDD_BOOKSHELF_DB` で指定でき、省略時は作業ディレクトリの `bookshelf.sqlite3` を使います。接続に失敗した場合は終了コード 1 で停止します。スキーマの移行は実行しません。`lake test` は一時ディレクトリに専用の DB を作ります。
+
+`release` 向けの実装では、[Entrypoint/Http.lean](Entrypoint/Http.lean) から次の 2 つを参照できるようにします。
+
+- `Bookshelf.app : PddHttp.Generated.SharedApplication model` に、ハンドラーと CRUD の遷移や並行実行についての証明をまとめます。
+- `Bookshelf.startup : Bookshelf.Spec.Startup model` で、[SQLite の実行規則と初期状態](Spec/Spec.lean) を満たすことを証明します。新規 DB は本が 0 冊、次の ID が 1 の状態を表します。既存 DB の移行は別途証明が必要です。
+
+モデルには `PddPersistSQLite.Service.storeProtocol` の `ops`、`failed`、`recover` を使います。失敗時にもコミット済みの可能性を扱います。テーブル構成や表層状態との対応は実装側で決めます。ファイルシステムは設定上許可されていますが、現時点で起動できるドライバーは SQLite のみです。
+
+仕様 PR では `lake build Entrypoint.Serve` で起動処理を単独で型検査できます。CRUD の実装と証明が揃うまでは `HttpApp` のビルドと `lake test` は通りません。
+
 ## 変更手順
 
 1. 仕様を変えるときは `main` から分岐し、`api/`、`Spec/` などを編集して `main` に PR を作ります。状態を変える場合は編集前に `lake run pdd.spec next` を実行し、`State/FromParent.lean` と合わせて `lake run pdd.spec seal` で確定します。仕様 PR では `LLMGenerated/` を変更できません。

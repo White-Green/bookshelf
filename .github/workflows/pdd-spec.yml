@@ -30,7 +30,7 @@ jobs:
         with:
           repository: White-Green/prover-driven-toolkit
           path: pdd
-          ref: 316dba8aed4c0964f651cfaa4dd21a055aa48425
+          ref: b8179fcaf74ea1445a6cf9fb9417fcb31e03f203
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends elan zstd
       - if: github.event_name == 'pull_request'
@@ -42,3 +42,6 @@ jobs:
       - if: github.event_name == 'push'
         working-directory: app
         run: lake run pdd.check --no-llm
+      - name: Type-check the HTTP launcher without generated code
+        working-directory: app
+        run: lake build Entrypoint.Serve
