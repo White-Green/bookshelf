@@ -1,12 +1,22 @@
 {
   "currentModule": "State.Current",
   "currentNamespace": "State",
-  "aliases": ["Book", "BookshelfState"],
+  "aliases": ["Book", "BookshelfState", "invariant"],
   "bindings": [
     {
       "module": "Config.PddConfig",
       "name": "Bookshelf.Config.pdd_persist_config",
       "projection": "PddPersist.Config.state"
+    },
+    {
+      "module": "Config.PddConfig",
+      "name": "Bookshelf.Config.pdd_persist_config",
+      "invariant": "PddPersist.Config.invariant"
+    },
+    {
+      "module": "Config.PddConfig",
+      "name": "Bookshelf.Config.http_config",
+      "invariant": "PddHttp.Config.invariant"
     }
   ]
 }

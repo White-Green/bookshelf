@@ -1,14 +1,45 @@
 # bookshelf
 
-[prover-driven-toolkit](https://github.com/White-Green/prover-driven-toolkit) は [lakefile.lean](lakefile.lean) で指定したコミットを Lake が GitHub から取得します。`lake run pdd.check` で検査します。`lake test` は HTTP サーバーを起動し、`GET /health` の 204 応答を確認します。
+[prover-driven-toolkit](https://github.com/White-Green/prover-driven-toolkit) は [lakefile.lean](lakefile.lean) で指定したコミットを Lake が GitHub から取得します。`main` の仕様は `lake run pdd.check --no-llm` で検査します。
 
 toolkit を更新する場合は `lakefile.lean` のコミットを変更し、`lake update pdd_toolkit` を実行します。`lake-manifest.json` と、検査用に別途取得する [.github/workflows/pdd-spec.yml](.github/workflows/pdd-spec.yml) と [pdd-release.yml](.github/workflows/pdd-release.yml) の toolkit の `ref` も同じコミットに揃えます。
 
-現時点の API は `/health` だけです。表層状態の初版は [State/State.lean](State/State.lean) にあります。[Config/PddConfig.lean](Config/PddConfig.lean) にあるストアは使用を許可した候補で、ヘルスチェックでは開きません。
+## Book の仕様
+
+[OpenAPI](api/openapi.yaml) に認証なしの CRUD を定義しています。Book の実装と証明は `release` 向けの作業です。現行の `lake test` は HTTP サーバーを起動して `GET /health` の 204 応答を確認します。
+
+| 操作 | 成功時の応答 |
+| --- | --- |
+| `POST /books` | 201 と採番済みの本 |
+| `GET /books` | 200 と登録順の本の配列 |
+| `GET /books/{bookId}` | 200 と指定した本 |
+| `PUT /books/{bookId}` | 200 とタイトルを更新した本 |
+| `DELETE /books/{bookId}` | 204、本体なし |
+
+作成と更新では `{"title":"Lean"}` のようにタイトルだけを送ります。ID は 1 から順に割り当て、削除後も再利用しません。指定した ID の本がない場合、取得・更新・削除は状態を変えずに 404 を返します。
+
+[表層状態](State/State.lean) には本の一覧と次の ID を保存します。同じファイルの `invariant` で、ID が正かつ重複せず、次の ID が正で既存のすべての ID より大きいことを要求しています。HTTP と永続化は [同じ不変条件を参照します](Config/PddConfig.lean)。
+
+[初版からの移行](State/FromParent.lean) では元の並び順に ID を付け、同名の本も別々に残します。ID の再利用は [各操作の状態遷移](api/openapi.yaml) で防ぎます。作成時にのみ次の ID を 1 増やし、削除しても戻しません。
 
 [Entrypoint/Migrate.lean](Entrypoint/Migrate.lean) には証明済みの更新を受け取る関数だけを置いています。移行用の実行ファイルとデプロイ処理は未登録です。
 
+## HTTP サーバーの起動条件
+
+[起動処理](Entrypoint/Serve.lean) は SQLite を開いてから HTTP の待ち受けを開始します。DB ファイルは環境変数 `PDD_BOOKSHELF_DB` で指定でき、省略時は作業ディレクトリの `bookshelf.sqlite3` を使います。接続に失敗した場合は終了コード 1 で停止します。スキーマの移行は実行しません。`lake test` は一時ディレクトリに専用の DB を作ります。
+
+`release` 向けの実装では、[Entrypoint/Http.lean](Entrypoint/Http.lean) から次の 2 つを参照できるようにします。
+
+- `Bookshelf.app : PddHttp.Generated.SharedApplication model` に、ハンドラーと CRUD の遷移や並行実行についての証明をまとめます。
+- `Bookshelf.startup : Bookshelf.Spec.Startup model` で、[SQLite の実行規則と初期状態](Spec/Spec.lean) を満たすことを証明します。新規 DB は本が 0 冊、次の ID が 1 の状態を表します。既存 DB の移行は別途証明が必要です。
+
+モデルには `PddPersistSQLite.Service.storeProtocol` の `ops`、`failed`、`recover` を使います。失敗時にもコミット済みの可能性を扱います。テーブル構成や表層状態との対応は実装側で決めます。ファイルシステムは設定上許可されていますが、現時点で起動できるドライバーは SQLite のみです。
+
+仕様 PR では `lake build Entrypoint.Serve` で起動処理を単独で型検査できます。CRUD の実装と証明が揃うまでは `HttpApp` のビルドと `lake test` は通りません。
+
 ## 変更手順
+
+[エージェントに実装と証明を依頼する手順](docs/implementation-pr.md) に、依頼文の例と `release` 向け PR の作成・検査方法をまとめています。
 
 1. 仕様を変えるときは `main` から分岐し、`api/`、`Spec/` などを編集して `main` に PR を作ります。状態を変える場合は編集前に `lake run pdd.spec next` を実行し、`State/FromParent.lean` と合わせて `lake run pdd.spec seal` で確定します。仕様 PR では `LLMGenerated/` を変更できません。
 2. 実装を更新するときは最新の `release` から分岐し、承認済みの `main` を取り込みます。`main` との差分は `LLMGenerated/` 配下の Lean ファイルに限ります。`lake run pdd.check`、`lake build`、`lake test` を通して `release` に PR を作ります。
