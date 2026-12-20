@@ -30,7 +30,7 @@ jobs:
         with:
           repository: White-Green/prover-driven-toolkit
           path: pdd
-          ref: be9c2b33f64cbb483868847a1b66fdfbcff20735
+          ref: b8179fcaf74ea1445a6cf9fb9417fcb31e03f203
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends elan zstd
       - if: github.event_name == 'pull_request'

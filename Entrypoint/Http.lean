@@ -1,3 +1,4 @@
+import Entrypoint.Serve
 import LLMGenerated.Proof
 
-def main (args : List String) : IO UInt32 := PddHttp.EntryPoint.run Bookshelf.app args
+def main := Bookshelf.serve Bookshelf.app Bookshelf.startup

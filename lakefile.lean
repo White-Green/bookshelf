@@ -4,14 +4,15 @@ open Lake DSL
 package bookshelf where
 
 require pdd_toolkit from git
-    "https://github.com/White-Green/prover-driven-toolkit.git" @ "be9c2b33f64cbb483868847a1b66fdfbcff20735"
+    "https://github.com/White-Green/prover-driven-toolkit.git" @ "b8179fcaf74ea1445a6cf9fb9417fcb31e03f203"
 
 input_file openapi where
     path := "api/openapi.yaml"
 
 lean_lib Bookshelf where
     globs := #[.one `Bookshelf, .submodules `State,
-        .submodules `Config, .submodules `Spec, .submodules `LLMGenerated, .one `Entrypoint.Migrate]
+        .submodules `Config, .submodules `Spec, .submodules `LLMGenerated,
+        .one `Entrypoint.Migrate, .one `Entrypoint.Serve]
     needs := #[openapi]
 
 lean_exe PddProjectTool where
@@ -30,7 +31,9 @@ script tests do
     let ws ← getWorkspace
     let some http := ws.findPackageByName? `pdd_http | error "missing pdd_http"
     let probe := http.dir / "templates" / "http" / "tests" / "Http.lean"
-    let child ← IO.Process.spawn {
-        cmd := ws.lakeEnv.lean.lean.toString
-        args := #["--run", probe.toString, "HttpApp"] }
-    child.wait
+    IO.FS.withTempDir fun dir => do
+        let child ← IO.Process.spawn {
+            cmd := ws.lakeEnv.lean.lean.toString
+            args := #["--run", probe.toString, "HttpApp"]
+            env := #[("PDD_BOOKSHELF_DB", some (dir / "probe.sqlite3").toString)] }
+        child.wait
