@@ -1,3 +1,5 @@
 /.lake
 /bookshelf.sqlite3
 /bookshelf.sqlite3-*
+/frontend/node_modules/
+/frontend/dist/

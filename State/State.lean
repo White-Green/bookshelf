@@ -1,6 +1,7 @@
 structure Book where
     id : Nat
     title : String
+    coverUrl : Option String
 
 structure BookshelfState where
     books : List Book
