@@ -1,6 +1,6 @@
 import State.State
-import State.archive.S_Initial.State
+import State.archive.S_BookId.State
 
-def migrate (before : State.archive.S_Initial.SurfaceState) (after : SurfaceState) : Prop :=
-    after.books = before.books.mapIdx (fun i book => { id := i + 1, title := book.title }) ∧
-    after.nextId = before.books.length + 1
+def migrate (before : State.archive.S_BookId.SurfaceState) (after : SurfaceState) : Prop :=
+    after.books = before.books.map (fun b => { id := b.id, title := b.title, coverUrl := none }) ∧
+    after.nextId = before.nextId

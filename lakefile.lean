@@ -30,8 +30,11 @@ script tests do
     if code != 0 then return code
     let ws ← getWorkspace
     let some http := ws.findPackageByName? `pdd_http | error "missing pdd_http"
-    let probe := http.dir / "templates" / "http" / "tests" / "Http.lean"
+    let template := http.dir / "templates" / "http" / "tests" / "Http.lean"
     IO.FS.withTempDir fun dir => do
+        -- The pinned toolkit's probe hardcodes the health endpoint.
+        let probe := dir / "Http.lean"
+        IO.FS.writeFile probe ((← IO.FS.readFile template).replace "GET /health " "GET /api/health ")
         let child ← IO.Process.spawn {
             cmd := ws.lakeEnv.lean.lean.toString
             args := #["--run", probe.toString, "HttpApp"]
