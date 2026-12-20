@@ -3,10 +3,6 @@ import PddHttpProfile.Include
 
 namespace Bookshelf.Spec
 
-def Valid (s : State.BookshelfState) : Prop :=
-    0 < s.nextId ∧ (s.books.map (·.id)).Nodup ∧
-    ∀ book ∈ s.books, 0 < book.id ∧ book.id < s.nextId
-
 def findBook (s : State.BookshelfState) (bookId : Nat) : Option State.Book :=
     s.books.find? (fun book => book.id == bookId)
 

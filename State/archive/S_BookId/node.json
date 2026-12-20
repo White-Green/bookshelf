@@ -7,9 +7,10 @@
     },
     {
       "path": "State/archive/S_BookId/State.lean",
-      "sha256": "fdb75cb8f0b3568c23f57048eb7d34f9b21f5588ad54350a1f1caa8678cd6b18"
+      "sha256": "5db93fe9bb4a90b2189878957c27778618c69028fc30187c8d93020d5037f253"
     }
   ],
+  "invariant": "State.archive.S_BookId.invariant",
   "migrate": "State.archive.S_BookId.migrate",
   "node": "State.archive.S_BookId",
   "parent": {

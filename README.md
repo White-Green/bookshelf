@@ -18,7 +18,9 @@ toolkit を更新する場合は `lakefile.lean` のコミットを変更し、`
 
 作成と更新では `{"title":"Lean"}` のようにタイトルだけを送ります。ID は 1 から順に割り当て、削除後も再利用しません。指定した ID の本がない場合、取得・更新・削除は状態を変えずに 404 を返します。
 
-[表層状態](State/State.lean) には本の一覧と次の ID を保存します。[初版からの移行](State/FromParent.lean) では元の並び順に ID を付け、同名の本も別々に残します。[Config/PddConfig.lean](Config/PddConfig.lean) にあるストアは使用を許可した候補です。
+[表層状態](State/State.lean) には本の一覧と次の ID を保存します。同じファイルの `invariant` で、ID が正かつ重複せず、次の ID が正で既存のすべての ID より大きいことを要求しています。HTTP と永続化は [同じ不変条件を参照します](Config/PddConfig.lean)。
+
+[初版からの移行](State/FromParent.lean) では元の並び順に ID を付け、同名の本も別々に残します。ID の再利用は [各操作の状態遷移](api/openapi.yaml) で防ぎます。作成時にのみ次の ID を 1 増やし、削除しても戻しません。
 
 [Entrypoint/Migrate.lean](Entrypoint/Migrate.lean) には証明済みの更新を受け取る関数だけを置いています。移行用の実行ファイルとデプロイ処理は未登録です。
 

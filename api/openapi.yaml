@@ -27,7 +27,6 @@ paths:
         leanStatement:
           name: App.Api.Books.Create
           statement: |
-            Bookshelf.Spec.Valid before ∧
             res.body = .createBookCreated { id := before.nextId, title := req.body.title } ∧
             after = { books := before.books ++ [{ id := before.nextId, title := req.body.title }],
                       nextId := before.nextId + 1 }
@@ -57,7 +56,6 @@ paths:
         leanStatement:
           name: App.Api.Books.List
           statement: |
-            Bookshelf.Spec.Valid before ∧
             after = before ∧
             res.body = .listBooksOk (before.books.map fun b => { id := b.id, title := b.title })
       responses:
@@ -83,7 +81,6 @@ paths:
         leanStatement:
           name: App.Api.Books.Get
           statement: |
-            Bookshelf.Spec.Valid before ∧
             after = before ∧
             match Bookshelf.Spec.findBook before bookId with
             | some book => res.body = .getBookOk { id := book.id, title := book.title }
@@ -112,7 +109,6 @@ paths:
         leanStatement:
           name: App.Api.Books.Update
           statement: |
-            Bookshelf.Spec.Valid before ∧
             match Bookshelf.Spec.findBook before bookId with
             | some book =>
               res.body = .updateBookOk { id := book.id, title := req.body.title } ∧
@@ -149,7 +145,6 @@ paths:
         leanStatement:
           name: App.Api.Books.Delete
           statement: |
-            Bookshelf.Spec.Valid before ∧
             match Bookshelf.Spec.findBook before bookId with
             | some _ =>
               res.body = .deleteBookNoContent ∧
