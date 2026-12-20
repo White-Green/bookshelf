@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Bookshelf
-  version: '1.1'
+  version: '2.0'
 paths:
-  /health:
+  /api/health:
     get:
       operationId: health
       x-pdd:
@@ -20,15 +20,17 @@ paths:
           x-pdd:
             failure:
               when: 'True'
-  /books:
+  /api/books:
     post:
       operationId: createBook
       x-pdd:
         leanStatement:
           name: App.Api.Books.Create
           statement: |
-            res.body = .createBookCreated { id := before.nextId, title := req.body.title } ∧
-            after = { books := before.books ++ [{ id := before.nextId, title := req.body.title }],
+            res.body = .createBookCreated
+              { id := before.nextId, title := req.body.title, coverUrl := req.body.coverUrl } ∧
+            after = { books := before.books ++
+                        [{ id := before.nextId, title := req.body.title, coverUrl := req.body.coverUrl }],
                       nextId := before.nextId + 1 }
       requestBody:
         required: true
@@ -57,7 +59,8 @@ paths:
           name: App.Api.Books.List
           statement: |
             after = before ∧
-            res.body = .listBooksOk (before.books.map fun b => { id := b.id, title := b.title })
+            res.body = .listBooksOk (before.books.map fun b =>
+              { id := b.id, title := b.title, coverUrl := b.coverUrl })
       responses:
         '200':
           description: All books in creation order
@@ -72,7 +75,7 @@ paths:
           x-pdd:
             failure:
               when: 'True'
-  /books/{bookId}:
+  /api/books/{bookId}:
     get:
       operationId: getBook
       parameters:
@@ -83,7 +86,8 @@ paths:
           statement: |
             after = before ∧
             match Bookshelf.Spec.findBook before bookId with
-            | some book => res.body = .getBookOk { id := book.id, title := book.title }
+            | some book => res.body = .getBookOk
+                { id := book.id, title := book.title, coverUrl := book.coverUrl }
             | none => res.body = .getBookNotFound
       responses:
         '200':
@@ -111,9 +115,12 @@ paths:
           statement: |
             match Bookshelf.Spec.findBook before bookId with
             | some book =>
-              res.body = .updateBookOk { id := book.id, title := req.body.title } ∧
+              res.body = .updateBookOk
+                { id := book.id, title := req.body.title, coverUrl := req.body.coverUrl } ∧
               after = { before with books := before.books.map fun b =>
-                if b.id == bookId then { b with title := req.body.title } else b }
+                if b.id == bookId then
+                  { b with title := req.body.title, coverUrl := req.body.coverUrl }
+                else b }
             | none => res.body = .updateBookNotFound ∧ after = before
       requestBody:
         required: true
@@ -179,6 +186,9 @@ components:
       properties:
         title:
           type: string
+        coverUrl:
+          type: string
+          description: Cover image URL. Omit for no cover, including to clear it on PUT.
     Book:
       type: object
       additionalProperties: false
@@ -189,6 +199,9 @@ components:
           minimum: 1
         title:
           type: string
+        coverUrl:
+          type: string
+          description: Cover image URL. Omitted when the book has no cover.
     Books:
       type: array
       items:
